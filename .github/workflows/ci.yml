@@ -1,0 +1,30 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Build, Test, MSI (unsigniert)
+        shell: pwsh
+        run: ./build.ps1 -Version "0.0.${{ github.run_number }}" -SkipSign
+
+      - uses: actions/upload-artifact@v5
+        with:
+          name: LstMail-Setup-CI-${{ github.run_number }}
+          path: artifacts/*.msi
+          retention-days: 14

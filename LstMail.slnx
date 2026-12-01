@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/LstMail.Config/LstMail.Config.csproj" />
+    <Project Path="src/LstMail.Core/LstMail.Core.csproj" />
+    <Project Path="src/LstMail.Service/LstMail.Service.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/LstMail.Tests/LstMail.Tests.csproj" />
+  </Folder>
+</Solution>

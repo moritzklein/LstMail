@@ -1,0 +1,142 @@
+name: Release
+
+# Ein Release wird durch einen Versions-Tag ausgeloest, z. B.:
+#   git tag v1.2.0 && git push origin v1.2.0
+#
+# Code-Signierung (optional, ohne Konfiguration wird unsigniert veroeffentlicht):
+#   A) PFX-Zertifikat:   Secrets CODESIGN_PFX_BASE64 (Base64 der .pfx) und CODESIGN_PFX_PASSWORD
+#   B) Azure Artifact Signing: Variables AZURE_SIGNING_ENDPOINT, AZURE_SIGNING_ACCOUNT, AZURE_SIGNING_PROFILE
+#                              Secrets AZURE_TENANT_ID, AZURE_CLIENT_ID, AZURE_CLIENT_SECRET
+
+on:
+  push:
+    tags: ["v*.*.*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version ohne 'v' (z. B. 1.0.1) - erzeugt Tag und Release"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    env:
+      HAS_PFX: ${{ secrets.CODESIGN_PFX_BASE64 != '' }}
+      HAS_AZURE: ${{ vars.AZURE_SIGNING_ACCOUNT != '' }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Version bestimmen
+        id: version
+        shell: pwsh
+        run: |
+          $version = if ("${{ github.event_name }}" -eq "workflow_dispatch") { "${{ inputs.version }}" } else { "${{ github.ref_name }}".TrimStart("v") }
+          if ($version -notmatch '^\d+\.\d+\.\d+$') { throw "Ungueltige Version '$version' (erwartet: x.y.z)" }
+          "version=$version" >> $env:GITHUB_OUTPUT
+          "tag=v$version" >> $env:GITHUB_OUTPUT
+
+      - name: PFX-Zertifikat bereitstellen
+        if: env.HAS_PFX == 'true'
+        shell: pwsh
+        env:
+          PFX_BASE64: ${{ secrets.CODESIGN_PFX_BASE64 }}
+        run: |
+          $path = Join-Path $env:RUNNER_TEMP "codesign.pfx"
+          [IO.File]::WriteAllBytes($path, [Convert]::FromBase64String($env:PFX_BASE64))
+          "CODESIGN_PFX_PATH=$path" >> $env:GITHUB_ENV
+
+      - name: Tests und Veroeffentlichung (PFX-Signierung falls vorhanden)
+        shell: pwsh
+        env:
+          CODESIGN_PFX_PASSWORD: ${{ secrets.CODESIGN_PFX_PASSWORD }}
+        run: |
+          $skip = $env:HAS_PFX -ne 'true'
+          ./build.ps1 -Version "${{ steps.version.outputs.version }}" -Stage Publish -SkipSign:$skip
+
+      - name: Programmdateien signieren (Azure Artifact Signing)
+        if: env.HAS_AZURE == 'true'
+        uses: azure/artifact-signing-action@v2
+        with:
+          azure-tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          azure-client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          azure-client-secret: ${{ secrets.AZURE_CLIENT_SECRET }}
+          endpoint: ${{ vars.AZURE_SIGNING_ENDPOINT }}
+          signing-account-name: ${{ vars.AZURE_SIGNING_ACCOUNT }}
+          certificate-profile-name: ${{ vars.AZURE_SIGNING_PROFILE }}
+          files-folder: ${{ github.workspace }}\artifacts\publish\app
+          files-folder-filter: LstMail.*.exe,LstMail.*.dll
+          file-digest: SHA256
+          timestamp-rfc3161: http://timestamp.acs.microsoft.com
+          timestamp-digest: SHA256
+
+      - name: MSI bauen (PFX-Signierung falls vorhanden)
+        shell: pwsh
+        env:
+          CODESIGN_PFX_PASSWORD: ${{ secrets.CODESIGN_PFX_PASSWORD }}
+        run: |
+          $skip = $env:HAS_PFX -ne 'true'
+          ./build.ps1 -Version "${{ steps.version.outputs.version }}" -Stage Installer -SkipSign:$skip
+
+      - name: MSI signieren (Azure Artifact Signing)
+        if: env.HAS_AZURE == 'true'
+        uses: azure/artifact-signing-action@v2
+        with:
+          azure-tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          azure-client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          azure-client-secret: ${{ secrets.AZURE_CLIENT_SECRET }}
+          endpoint: ${{ vars.AZURE_SIGNING_ENDPOINT }}
+          signing-account-name: ${{ vars.AZURE_SIGNING_ACCOUNT }}
+          certificate-profile-name: ${{ vars.AZURE_SIGNING_PROFILE }}
+          files: ${{ github.workspace }}\artifacts\LstMail-Setup-${{ steps.version.outputs.version }}.msi
+          file-digest: SHA256
+          timestamp-rfc3161: http://timestamp.acs.microsoft.com
+          timestamp-digest: SHA256
+
+      - name: Signatur pruefen, Pruefsumme und Release-Notizen erstellen
+        id: verify
+        shell: pwsh
+        run: |
+          $msi = "artifacts/LstMail-Setup-${{ steps.version.outputs.version }}.msi"
+          $sig = Get-AuthenticodeSignature $msi
+          $exeSig = Get-AuthenticodeSignature "artifacts/publish/app/LstMail.Service.exe"
+          Write-Host "MSI: $($sig.Status) $($sig.SignerCertificate.Subject)"
+          Write-Host "Dienst: $($exeSig.Status) $($exeSig.SignerCertificate.Subject)"
+          $hash = (Get-FileHash $msi -Algorithm SHA256).Hash
+          "$hash  $(Split-Path $msi -Leaf)" | Set-Content -Encoding ascii "$msi.sha256"
+
+          $signed = $sig.Status -eq 'Valid'
+          $signText = if ($signed) {
+            "Das Setup ist digital signiert von: ``$($sig.SignerCertificate.Subject)``"
+          } else {
+            "> **Hinweis:** Dieses Setup ist **nicht** mit einem vertrauenswürdigen Code-Signing-Zertifikat signiert. Windows zeigt deshalb beim Start eine Warnung (SmartScreen / „Unbekannter Herausgeber“). Siehe README, Abschnitt „Code-Signierung“."
+          }
+          $notes = @"
+          ## LstMail ${{ steps.version.outputs.version }}
+
+          **Installation:** ``LstMail-Setup-${{ steps.version.outputs.version }}.msi`` herunterladen und als Administrator ausführen. Am Ende des Setups öffnet sich die Konfiguration (Postfach, Absender, ZIP-Passwort, Drucker, Ablage) inkl. Mail- und Drucktest.
+
+          **Update:** Neue Version einfach über die bestehende installieren – die Konfiguration bleibt erhalten.
+
+          $signText
+
+          SHA256: ``$hash``
+          "@
+          $notes | Set-Content -Encoding utf8 release-notes.md
+
+      - name: GitHub-Release erstellen
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $v = "${{ steps.version.outputs.version }}"
+          $tag = "${{ steps.version.outputs.tag }}"
+          gh release create $tag "artifacts/LstMail-Setup-$v.msi" "artifacts/LstMail-Setup-$v.msi.sha256" `
+            --title "LstMail $v" --notes-file release-notes.md --target "${{ github.sha }}"
+          if ($LASTEXITCODE -ne 0) { throw "Release konnte nicht erstellt werden." }

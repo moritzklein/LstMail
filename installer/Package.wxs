@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  LstMail - Leitstellen-Mail: Windows-Installer-Paket (WiX Toolset v5)
+
+  Installiert den Windows-Dienst "LstMail", das Konfigurationsprogramm samt Startmenue-Eintrag
+  und registriert die Ereignisquelle "LstMail" im Anwendungsprotokoll. Am Ende des Setups
+  wird das Konfigurationsprogramm geoeffnet (Postfach, Absender, Drucker, Ablage, Tests).
+-->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui"
+     xmlns:util="http://wixtoolset.org/schemas/v4/wxs/util">
+
+  <Package Name="LstMail - Leitstellen-Mail"
+           Manufacturer="LstMail"
+           Version="$(var.ProductVersion)"
+           UpgradeCode="{6C0E5E4B-3E0B-4C47-9C7E-2B8F5D4F1A11}"
+           Language="1031"
+           Codepage="1252"
+           Scope="perMachine"
+           Compressed="yes">
+
+    <SummaryInformation Description="LstMail - Alarm-Mails der Rettungsleitstelle empfangen, drucken und ablegen"
+                        Manufacturer="LstMail"
+                        Codepage="1252" />
+
+    <MajorUpgrade AllowSameVersionUpgrades="yes"
+                  DowngradeErrorMessage="Eine neuere Version von [ProductName] ist bereits installiert." />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+
+    <Launch Condition="VersionNT64" Message="LstMail benötigt ein 64-Bit-Windows (Windows 10 oder neuer)." />
+
+    <!-- ICE50: Icon-Id muss die Endung der Zieldatei tragen; das Symbol steckt in der EXE -->
+    <Icon Id="LstMailIcon.exe" SourceFile="$(var.AppDir)LstMail.Config.exe" />
+    <Property Id="ARPPRODUCTICON" Value="LstMailIcon.exe" />
+    <Property Id="ARPCOMMENTS" Value="Empfängt Alarm-Mails der Rettungsleitstelle, druckt und archiviert die Alarmdepesche." />
+
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="LstMail" />
+    </StandardDirectory>
+
+    <Feature Id="Main" Title="LstMail" Level="1" AllowAbsent="no">
+      <ComponentGroupRef Id="AppFiles" />
+      <ComponentRef Id="ServiceComponent" />
+      <ComponentRef Id="ConfigToolComponent" />
+      <ComponentRef Id="EventSourceComponent" />
+    </Feature>
+
+    <!-- Alle Laufzeitdateien (selbst-enthaltendes .NET) ausser den beiden Programmen -->
+    <ComponentGroup Id="AppFiles" Directory="INSTALLFOLDER">
+      <Files Include="$(var.AppDir)**">
+        <Exclude Files="$(var.AppDir)LstMail.Service.exe" />
+        <Exclude Files="$(var.AppDir)LstMail.Config.exe" />
+      </Files>
+    </ComponentGroup>
+
+    <!-- Windows-Dienst -->
+    <Component Id="ServiceComponent" Directory="INSTALLFOLDER">
+      <File Id="ServiceExe" Source="$(var.AppDir)LstMail.Service.exe" KeyPath="yes" />
+      <ServiceInstall Id="LstMailServiceInstall"
+                      Name="LstMail"
+                      DisplayName="LstMail - Leitstellen-Mail"
+                      Description="Empfängt Alarm-Mails der Rettungsleitstelle, entpackt die passwortgeschützte Alarmdepesche, druckt sie aus und legt sie ab."
+                      Type="ownProcess"
+                      Start="auto"
+                      ErrorControl="normal"
+                      Account="LocalSystem"
+                      Vital="yes">
+        <util:ServiceConfig FirstFailureActionType="restart"
+                            SecondFailureActionType="restart"
+                            ThirdFailureActionType="restart"
+                            RestartServiceDelayInSeconds="10"
+                            ResetPeriodInDays="1" />
+      </ServiceInstall>
+      <ServiceControl Id="LstMailServiceControl" Name="LstMail" Start="install" Stop="both" Remove="uninstall" Wait="yes" />
+    </Component>
+
+    <!-- Konfigurationsprogramm mit Startmenue-Eintrag -->
+    <Component Id="ConfigToolComponent" Directory="INSTALLFOLDER">
+      <File Id="ConfigExe" Source="$(var.AppDir)LstMail.Config.exe" KeyPath="yes">
+        <Shortcut Id="ConfigShortcut"
+                  Directory="ProgramMenuFolder"
+                  Name="LstMail Konfiguration"
+                  Description="LstMail - Leitstellen-Mail konfigurieren, testen und Ereignisse anzeigen"
+                  WorkingDirectory="INSTALLFOLDER"
+                  Icon="LstMailIcon.exe"
+                  Advertise="yes" />
+      </File>
+    </Component>
+
+    <!-- Ereignisquelle "LstMail" im Anwendungsprotokoll -->
+    <Component Id="EventSourceComponent" Directory="INSTALLFOLDER" Guid="{3B0F2A4D-7C55-4F0E-9E57-0B8B7B5B6C21}">
+      <util:EventSource Name="LstMail"
+                        Log="Application"
+                        EventMessageFile="[WindowsFolder]Microsoft.NET\Framework64\v4.0.30319\EventLogMessages.dll"
+                        KeyPath="yes" />
+    </Component>
+
+    <!-- Oberflaeche: Willkommen + Lizenz, Fortschritt, Abschluss mit "Jetzt konfigurieren" -->
+    <ui:WixUI Id="WixUI_Minimal" />
+    <WixVariable Id="WixUILicenseRtf" Value="License.rtf" />
+    <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOXTEXT" Value="LstMail jetzt konfigurieren (Postfach, Absender, Drucker, Ablage)" />
+    <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOX" Value="1" />
+    <Property Id="WixShellExecTarget" Value="[#ConfigExe]" />
+    <CustomAction Id="LaunchConfiguration" BinaryRef="Wix4UtilCA_X64" DllEntry="WixShellExec" Impersonate="yes" />
+    <UI>
+      <Publish Dialog="ExitDialog" Control="Finish" Event="DoAction" Value="LaunchConfiguration"
+               Condition="WIXUI_EXITDIALOGOPTIONALCHECKBOX = 1 and NOT Installed" />
+    </UI>
+  </Package>
+</Wix>
