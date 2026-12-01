@@ -64,15 +64,16 @@ function Invoke-CodeSign([string[]]$Files) {
 
 if ($Stage -in "All", "Publish") {
     if (-not $SkipTests) {
-        Invoke-Dotnet test (Join-Path $root "tests\LstMail.Tests\LstMail.Tests.csproj") -c Release
+        Invoke-Dotnet test (Join-Path $root "tests\LstMail.Tests\LstMail.Tests.csproj") "-c" "Release"
     }
 
     if (Test-Path $publishRoot) { Remove-Item $publishRoot -Recurse -Force }
     foreach ($project in "LstMail.Service", "LstMail.Config") {
+        # MSBuild-Properties immer in Anfuehrungszeichen: PowerShell 7 zerlegt sonst "-p:Name=Wert"
         Invoke-Dotnet publish (Join-Path $root "src\$project\$project.csproj") `
-            -c Release -r win-x64 --self-contained true `
-            "-p:Version=$Version" -p:DebugType=None -p:DebugSymbols=false `
-            -o (Join-Path $publishRoot $project)
+            "-c" "Release" "-r" "win-x64" "--self-contained" "true" `
+            "-p:Version=$Version" "-p:DebugType=None" "-p:DebugSymbols=false" `
+            "-o" (Join-Path $publishRoot $project)
     }
 
     # Dienst und Konfig-Tool teilen sich ein Programmverzeichnis (gleiche .NET-Laufzeit)
@@ -104,8 +105,8 @@ if ($Stage -in "All", "Installer") {
     if (-not (Test-Path (Join-Path $appDir "LstMail.Service.exe"))) { throw "Bitte zuerst -Stage Publish ausfuehren." }
     $msiVersion = ($Version -split '[-+]')[0]
     if (Test-Path $installerOut) { Remove-Item $installerOut -Recurse -Force }
-    Invoke-Dotnet build (Join-Path $root "installer\LstMail.Installer.wixproj") -c Release `
-        "-p:ProductVersion=$msiVersion" "-p:AppDir=$appDir\" -o $installerOut
+    Invoke-Dotnet build (Join-Path $root "installer\LstMail.Installer.wixproj") "-c" "Release" `
+        "-p:ProductVersion=$msiVersion" "-p:AppDir=$appDir" "-o" $installerOut
 
     $msi = Get-ChildItem $installerOut -Recurse -Filter "*.msi" | Select-Object -First 1
     if (-not $msi) { throw "MSI wurde nicht erzeugt." }

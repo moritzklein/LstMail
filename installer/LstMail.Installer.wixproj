@@ -7,8 +7,10 @@
     <Cultures>de-DE</Cultures>
     <ProductVersion Condition="'$(ProductVersion)' == ''">1.0.0</ProductVersion>
     <!-- Verzeichnis mit den veroeffentlichten Programmdateien (siehe build.ps1) -->
-    <AppDir Condition="'$(AppDir)' == ''">$(MSBuildThisFileDirectory)..\artifacts\publish\app\</AppDir>
-    <DefineConstants>ProductVersion=$(ProductVersion);AppDir=$(AppDir)</DefineConstants>
+    <AppDir Condition="'$(AppDir)' == ''">$(MSBuildThisFileDirectory)..\artifacts\publish\app</AppDir>
+    <!-- AppDir kann von der Kommandozeile kommen (dort nicht ueberschreibbar) -> eigene Property mit Schraegstrich -->
+    <AppDirWithSlash>$([MSBuild]::EnsureTrailingSlash('$(AppDir)'))</AppDirWithSlash>
+    <DefineConstants>ProductVersion=$(ProductVersion);AppDir=$(AppDirWithSlash)</DefineConstants>
     <!-- ICE61: AllowSameVersionUpgrades ist gewollt -->
     <SuppressIces>ICE61</SuppressIces>
   </PropertyGroup>
