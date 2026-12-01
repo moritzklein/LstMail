@@ -242,7 +242,9 @@ public sealed class StandbyWorker : IHostedService, IDisposable
 
     public Task StartAsync(CancellationToken cancellationToken)
     {
-        if (!_config.General.PreventStandby)
+        // Nur wenn LstMail tatsaechlich Alarm-Mails empfaengt – ein unkonfigurierter Dienst
+        // soll den Energiesparmodus nicht blockieren.
+        if (!_config.General.PreventStandby || !_config.IsMailConfigured)
             return Task.CompletedTask;
         try
         {

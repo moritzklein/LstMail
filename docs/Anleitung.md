@@ -223,7 +223,7 @@ Depesche in der **Notablage** `C:\ProgramData\LstMail\Notablage` gespeichert (Wa
 
 | Option | Bedeutung |
 |---|---|
-| Standby/Energiesparmodus verhindern | **Empfohlen.** Der Dienst teilt Windows mit, dass das System benötigt wird; der PC geht bei Leerlauf nicht in den Standby. Der Bildschirm darf weiterhin abschalten. Manuelles Herunterfahren/Zuklappen wird nicht verhindert. Kontrolle in der Eingabeaufforderung: `powercfg /requests` (Eintrag unter *SYSTEM*). |
+| Standby/Energiesparmodus verhindern | **Empfohlen.** Sobald LstMail konfiguriert ist, teilt der Dienst Windows mit, dass das System benötigt wird; der PC geht bei Leerlauf nicht in den Standby. Der Bildschirm darf weiterhin abschalten. Manuelles Herunterfahren/Zuklappen wird nicht verhindert. Kontrolle in der Eingabeaufforderung: `powercfg /requests` (Eintrag unter *SYSTEM*). |
 | Dienstkonto | Zeigt, unter welchem Konto der Dienst läuft (Standard *LocalSystem*). |
 | Datenverzeichnis | `C:\ProgramData\LstMail` (Konfiguration, Status, Notablage). |
 | Über LstMail | Version, Credits, Lizenz. |
@@ -335,7 +335,7 @@ und in der Registerkarte *Status & Ereignisse*.
 | 5000 | Information | Standby-Verhinderung aktiv |
 | 5002 | **Fehler** | Standby-Verhinderung fehlgeschlagen |
 | 6000 | Information/Warnung | Testdruck (mit auslösendem Benutzer und Ergebnis) |
-| 9000 / 0 | **Fehler** | Unerwarteter Fehler |
+| 9000 / 0 | **Fehler** | Unerwarteter Fehler (ID 0: Fehler der .NET-Laufzeit) |
 
 ---
 

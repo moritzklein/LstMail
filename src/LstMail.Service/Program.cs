@@ -19,6 +19,8 @@ var builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings
     ContentRootPath = AppContext.BaseDirectory,
 });
 builder.Services.AddWindowsService(options => options.ServiceName = AppPaths.ServiceName);
+if (isService)
+    builder.Services.AddSingleton<IHostLifetime, QuietWindowsServiceLifetime>();
 builder.Logging.ClearProviders();
 if (!isService)
     builder.Logging.AddSimpleConsole();
