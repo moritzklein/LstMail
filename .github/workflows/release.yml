@@ -115,7 +115,8 @@ jobs:
           $signText = if ($signed) {
             "Das Setup ist digital signiert von: ``$($sig.SignerCertificate.Subject)``"
           } else {
-            "> **Hinweis:** Dieses Setup ist **nicht** mit einem vertrauenswürdigen Code-Signing-Zertifikat signiert. Windows zeigt deshalb beim Start eine Warnung (SmartScreen / „Unbekannter Herausgeber“). Siehe README, Abschnitt „Code-Signierung“."
+            # Achtung: keine typografischen Anfuehrungszeichen verwenden - PowerShell wertet sie als String-Ende
+            '> **Hinweis:** Dieses Setup ist **nicht** mit einem vertrauenswürdigen Code-Signing-Zertifikat signiert. Windows zeigt deshalb beim Start eine Warnung (SmartScreen bzw. *Unbekannter Herausgeber*). Siehe README, Abschnitt *Code-Signierung*.'
           }
           $notes = @"
           ## LstMail ${{ steps.version.outputs.version }}
