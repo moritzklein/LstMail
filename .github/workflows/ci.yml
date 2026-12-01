@@ -23,8 +23,25 @@ jobs:
         shell: pwsh
         run: ./build.ps1 -Version "0.0.${{ github.run_number }}" -SkipSign
 
+      - name: Ende-zu-Ende-Test (lokaler POP3-Testserver)
+        shell: pwsh
+        run: ./tools/e2e/run-e2e.ps1
+
       - uses: actions/upload-artifact@v5
         with:
           name: LstMail-Setup-CI-${{ github.run_number }}
           path: artifacts/*.msi
           retention-days: 14
+
+  secret-scan:
+    name: Secret-Scan (gitleaks)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_ENABLE_UPLOAD_ARTIFACT: false

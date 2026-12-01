@@ -1,9 +1,33 @@
+# Build-Ausgaben
 bin/
 obj/
 artifacts/
+TestResults/
 .vs/
 *.user
 *.suo
-TestResults/
+
+# Geheimnisse - niemals einchecken
 *.pfx
+*.p12
+*.pem
+*.key
 *.snk
+*.cer
+*.crt
+.env
+.env.*
+**/config.json
+**/state.json
+*.secret*
+
+# Echte Alarmdaten (personenbezogene Gesundheitsdaten!) - niemals einchecken
+*.eml
+*.msg
+*.zip
+*.pdf
+Alarmdepeschen/
+Notablage/
+
+# Lokale Testlaeufe
+tools/e2e/.work/

@@ -121,11 +121,16 @@ Hinweise:
 
 ## Entwicklung
 
-Voraussetzung: .NET 10 SDK.
+Mitentwickeln – auch mit KI-Unterstützung („Vibe Coding“) – ist ausdrücklich erwünscht. Projektaufbau,
+Tests und die Regeln, die nicht gebrochen werden dürfen, stehen in **[AGENTS.md](AGENTS.md)**
+(Claude Code liest zusätzlich [CLAUDE.md](CLAUDE.md)).
+
+Voraussetzung: .NET 10 SDK (für den Ende-zu-Ende-Test zusätzlich Python 3).
 
 ```powershell
 .\build.ps1 -Version 1.0.0          # Tests, Veröffentlichung, MSI → artifacts\LstMail-Setup-1.0.0.msi
 dotnet test                         # nur Tests
+powershell -ExecutionPolicy Bypass -File tools\e2e\run-e2e.ps1   # Ende-zu-Ende-Test ohne Admin/Postfach
 ```
 
 Der Dienst lässt sich zum Debuggen auch als Konsolenprogramm starten (`LstMail.Service.exe`); mit der
@@ -138,6 +143,7 @@ src/LstMail.Core      Konfiguration, Mail (IMAP/POP3), ZIP, PDF-Druck (PDFium), 
 src/LstMail.Service   Windows-Dienst (Worker): Mail-Empfang, Archivierung, Standby, Steuer-Pipe
 src/LstMail.Config    Konfigurationsprogramm (WinForms, erfordert Administratorrechte)
 tests/LstMail.Tests   Unit-Tests (xUnit)
+tools/e2e             Ende-zu-Ende-Test: POP3-Testserver, Test-Mail-Generator
 installer/            WiX-v5-Setup (MSI)
 ```
 

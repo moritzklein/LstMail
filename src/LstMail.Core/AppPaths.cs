@@ -7,7 +7,22 @@ public static class AppPaths
     public const string ServiceDisplayName = "LstMail - Leitstellen-Mail";
     public const string EventSource = "LstMail";
     public const string EventLogName = "Application";
-    public const string PipeName = "LstMail.Control";
+    /// <summary>
+    /// Name der Steuer-Pipe. Im Testmodus (LSTMAIL_DATA gesetzt) eindeutig je Datenverzeichnis,
+    /// damit Test-Instanzen nicht mit einem installierten Dienst kollidieren.
+    /// </summary>
+    public static string PipeName
+    {
+        get
+        {
+            var overridePath = Environment.GetEnvironmentVariable("LSTMAIL_DATA");
+            if (string.IsNullOrWhiteSpace(overridePath))
+                return "LstMail.Control";
+            var hash = System.Security.Cryptography.SHA256.HashData(
+                System.Text.Encoding.UTF8.GetBytes(Path.GetFullPath(overridePath).ToLowerInvariant()));
+            return "LstMail.Control.Test." + Convert.ToHexString(hash, 0, 6);
+        }
+    }
 
     /// <summary>
     /// Datenverzeichnis (Konfiguration, Status). Standard: %ProgramData%\LstMail.

@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Hilfsprogramm fuer den Ende-zu-Ende-Test (nicht Teil des Produkts / der Projektmappe). -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>LstMail.E2E</RootNamespace>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\src\LstMail.Core\LstMail.Core.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,13 @@
+# Konfiguration fuer den Secret-Scan (gitleaks) in der CI.
+# Standardregeln verwenden; Tests und E2E-Werkzeuge enthalten nur erfundene Zugangsdaten.
+title = "LstMail gitleaks"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Erfundene Test-Zugangsdaten (Unit-Tests, E2E-Testserver)"
+paths = [
+  '''^tests/''',
+  '''^tools/e2e/''',
+]
